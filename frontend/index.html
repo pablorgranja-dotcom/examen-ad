@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agencia de Viajes · Gestión de Países</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-6xl mx-auto p-6 md:p-10">
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold text-white">
+          Catálogo de Países · Agencia de Viajes
+        </h1>
+        <p class="text-slate-400 text-sm">
+          Frontend en Host Windows • Backend Express/Knex/Joi &amp; MySQL 8 en Docker (Ubuntu)
+        </p>
+      </div>
+
+      <div id="badge-salud" class="px-4 py-2 rounded-full text-xs font-mono font-bold border bg-slate-900 border-slate-700 text-slate-300 self-start">
+        Verificando conexión...
+      </div>
+    </header>
+
+    <div id="alerta-sistema" class="hidden mb-6 p-4 rounded-xl bg-red-950/70 border border-red-500/50 text-red-200 text-sm">
+      <strong class="block font-bold text-red-300 mb-1">Aviso del sistema distribuido:</strong>
+      <span id="alerta-sistema-texto"></span>
+    </div>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-8 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="titulo-form" class="text-lg font-semibold text-cyan-400">
+          Registrar nuevo país
+        </h2>
+        <button id="btn-cancelar" type="button" onclick="cancelarEdicion()" class="hidden text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          Cancelar edición
+        </button>
+      </div>
+
+      <div id="errores-joi" class="hidden mb-4 p-4 rounded-lg bg-amber-950/60 border border-amber-500/50 text-amber-200 text-sm">
+        <p class="font-semibold text-amber-300 mb-1">Corrige los siguientes errores de validación (Joi):</p>
+        <ul id="lista-errores-joi" class="list-disc list-inside space-y-1"></ul>
+      </div>
+
+      <form id="form-pais" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <input type="hidden" id="pais-id" />
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nombre *</label>
+          <input id="nombre" type="text" placeholder="Ej. Chile" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Capital *</label>
+          <input id="capital" type="text" placeholder="Ej. Santiago" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Continente *</label>
+          <select id="continente" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+            <option value="América">América</option>
+            <option value="Europa">Europa</option>
+            <option value="Asia">Asia</option>
+            <option value="África">África</option>
+            <option value="Oceanía">Oceanía</option>
+            <option value="Antártida">Antártida</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Código ISO (3 letras) *</label>
+          <input id="codigo_iso" type="text" maxlength="3" placeholder="Ej. CHL" class="w-full uppercase bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Moneda *</label>
+          <input id="moneda" type="text" placeholder="Ej. Peso chileno" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Idioma *</label>
+          <input id="idioma" type="text" placeholder="Ej. Español" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Población *</label>
+          <input id="poblacion" type="number" placeholder="Ej. 19500000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div class="flex items-end">
+          <button id="btn-guardar" type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+            Guardar país
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold text-white">Países disponibles</h2>
+        <button onclick="cargarPaises()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400">
+          Refrescar lista
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+              <th class="py-3 px-3">ID</th>
+              <th class="py-3 px-3">País</th>
+              <th class="py-3 px-3">ISO</th>
+              <th class="py-3 px-3">Capital</th>
+              <th class="py-3 px-3">Continente</th>
+              <th class="py-3 px-3">Moneda</th>
+              <th class="py-3 px-3">Idioma</th>
+              <th class="py-3 px-3 text-right">Población</th>
+              <th class="py-3 px-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-paises" class="divide-y divide-slate-800/70 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = 'http://192.168.1.10:3000/api';
+
+    function mostrarAlertaSistema(mensaje) {
+      const box = document.getElementById('alerta-sistema');
+      document.getElementById('alerta-sistema-texto').textContent = mensaje;
+      box.classList.remove('hidden');
+    }
+
+    function ocultarAlertaSistema() {
+      document.getElementById('alerta-sistema').classList.add('hidden');
+    }
+
+    function mostrarErroresJoi(detalles) {
+      const box = document.getElementById('errores-joi');
+      const lista = document.getElementById('lista-errores-joi');
+      lista.innerHTML = '';
+      detalles.forEach((msg) => {
+        const li = document.createElement('li');
+        li.textContent = msg;
+        lista.appendChild(li);
+      });
+      box.classList.remove('hidden');
+    }
+
+    function ocultarErroresJoi() {
+      document.getElementById('errores-joi').classList.add('hidden');
+    }
+
+    async function verificarSalud() {
+      const badge = document.getElementById('badge-salud');
+      try {
+        const res = await fetch(`${API_BASE}/salud`);
+        const data = await res.json();
+        if (res.ok) {
+          badge.className = 'px-4 py-2 rounded-full text-xs font-mono font-bold border bg-emerald-950/70 border-emerald-500/40 text-emerald-400 self-start';
+          badge.textContent = 'BACKEND Y MYSQL CONECTADOS';
+          ocultarAlertaSistema();
+        } else {
+          badge.className = 'px-4 py-2 rounded-full text-xs font-mono font-bold border bg-amber-950/70 border-amber-500/40 text-amber-400 self-start';
+          badge.textContent = 'MYSQL DESCONECTADO (503)';
+          mostrarAlertaSistema(data.mensaje || 'El contenedor de base de datos no responde.');
+        }
+      } catch {
+        badge.className = 'px-4 py-2 rounded-full text-xs font-mono font-bold border bg-red-950/70 border-red-500/40 text-red-400 self-start';
+        badge.textContent = 'BACKEND NO DISPONIBLE';
+        mostrarAlertaSistema('No se pudo conectar con el servidor backend en http://192.168.1.10:3000.');
+      }
+    }
+
+    async function cargarPaises() {
+      const tbody = document.getElementById('tabla-paises');
+      try {
+        const res = await fetch(`${API_BASE}/pais`);
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarAlertaSistema(data.error || 'Error al consultar la base de datos.');
+          tbody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-red-400">No se pudieron cargar los países (error del servidor).</td></tr>';
+          return;
+        }
+        ocultarAlertaSistema();
+        tbody.innerHTML = '';
+        data.forEach((p) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/40';
+          tr.innerHTML = `
+            <td class="py-3 px-3 font-mono text-slate-400">#${p.id}</td>
+            <td class="py-3 px-3 font-semibold text-white">${p.nombre}</td>
+            <td class="py-3 px-3 font-mono text-cyan-400">${p.codigo_iso}</td>
+            <td class="py-3 px-3">${p.capital}</td>
+            <td class="py-3 px-3">${p.continente}</td>
+            <td class="py-3 px-3">${p.moneda}</td>
+            <td class="py-3 px-3">${p.idioma}</td>
+            <td class="py-3 px-3 text-right font-mono">${Number(p.poblacion).toLocaleString('es-EC')}</td>
+            <td class="py-3 px-3 text-right space-x-2">
+              <button onclick='editarPais(${JSON.stringify(p)})' class="px-2.5 py-1 rounded bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 text-xs">Editar</button>
+              <button onclick="eliminarPais(${p.id}, '${p.nombre.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded bg-red-600/20 hover:bg-red-600/40 text-red-300 text-xs">Eliminar</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch {
+        mostrarAlertaSistema('Error de red: el backend en 192.168.1.10:3000 no responde.');
+      }
+    }
+
+    function editarPais(pais) {
+      ocultarErroresJoi();
+      document.getElementById('pais-id').value = pais.id;
+      document.getElementById('nombre').value = pais.nombre;
+      document.getElementById('capital').value = pais.capital;
+      document.getElementById('continente').value = pais.continente;
+      document.getElementById('codigo_iso').value = pais.codigo_iso;
+      document.getElementById('moneda').value = pais.moneda;
+      document.getElementById('idioma').value = pais.idioma;
+      document.getElementById('poblacion').value = pais.poblacion;
+
+      document.getElementById('titulo-form').textContent = `Editando país #${pais.id} (${pais.nombre})`;
+      document.getElementById('btn-guardar').textContent = 'Actualizar país';
+      document.getElementById('btn-cancelar').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelarEdicion() {
+      ocultarErroresJoi();
+      document.getElementById('form-pais').reset();
+      document.getElementById('pais-id').value = '';
+      document.getElementById('titulo-form').textContent = 'Registrar nuevo país';
+      document.getElementById('btn-guardar').textContent = 'Guardar país';
+      document.getElementById('btn-cancelar').classList.add('hidden');
+    }
+
+    document.getElementById('form-pais').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ocultarErroresJoi();
+
+      const id = document.getElementById('pais-id').value;
+      const poblacionRaw = document.getElementById('poblacion').value;
+
+      const payload = {
+        nombre: document.getElementById('nombre').value,
+        capital: document.getElementById('capital').value,
+        continente: document.getElementById('continente').value,
+        codigo_iso: document.getElementById('codigo_iso').value,
+        moneda: document.getElementById('moneda').value,
+        idioma: document.getElementById('idioma').value,
+        poblacion: poblacionRaw === '' ? '' : Number(poblacionRaw),
+      };
+
+      const url = id ? `${API_BASE}/pais/${id}` : `${API_BASE}/pais`;
+      const method = id ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (res.status === 400) {
+          mostrarErroresJoi(data.detalles || [data.error]);
+          return;
+        }
+        if (!res.ok) {
+          mostrarAlertaSistema(data.error || 'Error inesperado del servidor.');
+          return;
+        }
+
+        cancelarEdicion();
+        await cargarPaises();
+      } catch {
+        mostrarAlertaSistema('No se pudo enviar la petición: el backend no está disponible.');
+      }
+    });
+
+    async function eliminarPais(id, nombre) {
+      if (!confirm(`¿Seguro que deseas eliminar a "${nombre}" del catálogo?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/pais/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarAlertaSistema(data.error || 'No se pudo eliminar el país.');
+          return;
+        }
+        await cargarPaises();
+      } catch {
+        mostrarAlertaSistema('No se pudo conectar con el backend para eliminar.');
+      }
+    }
+
+    verificarSalud();
+    cargarPaises();
+    setInterval(verificarSalud, 5000);
+  </script>
+</body>
+</html>
